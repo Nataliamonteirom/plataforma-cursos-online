@@ -1,4 +1,4 @@
-from rest_framework import status, viewsets
+from rest_framework import status, viewsets, filters
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError
@@ -10,6 +10,18 @@ from .serializers import CursoSerializer
 class CursoViewSet(viewsets.ModelViewSet):
     queryset = Curso.objects.all()
     serializer_class = CursoSerializer
+    
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["titulo", "descricao", "instrutor"]
+    ordering_fields = [
+        "titulo",
+        "nivel",
+        "carga_horaria",
+        "criado_em",
+        "nivel",
+    ]
+    ordering = ["-criado_em", "titulo"]
+    
 
     def get_queryset(self):
         queryset = super().get_queryset()
