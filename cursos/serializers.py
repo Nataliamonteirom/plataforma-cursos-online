@@ -35,4 +35,4 @@ class CursoSerializer(serializers.ModelSerializer):
                     "Não é possível remover a descrição de um curso publicado."
                 )
 
-        return 
+        return value
