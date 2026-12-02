@@ -28,3 +28,11 @@ class CursoSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("O preço não pode ser negativo.")
         return value
 
+    def validate_descricao(self, value):
+        if self.instance is not None:
+            if self.instance.publicado and not value.strip():
+                raise serializers.ValidationError(
+                    "Não é possível remover a descrição de um curso publicado."
+                )
+
+        return 
