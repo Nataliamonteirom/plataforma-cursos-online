@@ -371,3 +371,130 @@ class CursoAPITestCase(APITestCase):
         ]
 
         self.assertEqual(cargas, [60, 40])
+
+    def test_publicar_curso_valido(self):
+        resposta = self.client.post(
+            f"{self.url}{self.curso.id}/publicar/"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_200_OK
+        )
+
+        self.curso.refresh_from_db()
+        self.assertTrue(self.curso.publicado)
+
+    def test_publicar_curso_sem_descricao(self):
+        self.curso.descricao = ""
+        self.curso.save()
+
+        resposta = self.client.post(
+            f"{self.url}{self.curso.id}/publicar/"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+
+        self.curso.refresh_from_db()
+        self.assertFalse(self.curso.publicado)
+
+    def test_publicar_curso_com_descricao_em_branco(self):
+        self.curso.descricao = "   "
+        self.curso.save()
+
+        resposta = self.client.post(
+            f"{self.url}{self.curso.id}/publicar/"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+
+        self.curso.refresh_from_db()
+        self.assertFalse(self.curso.publicado)
+
+    def test_publicar_curso_com_carga_horaria_zero(self):
+        Curso.objects.filter(id=self.curso.id).update(
+            carga_horaria=0
+        )
+
+        resposta = self.client.post(
+            f"{self.url}{self.curso.id}/publicar/"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+
+        self.curso.refresh_from_db()
+        self.assertFalse(self.curso.publicado)
+
+    def test_impedir_publicacao_direta(self):
+        resposta = self.client.patch(
+            f"{self.url}{self.curso.id}/",
+            {"publicado": True},
+            format="json"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_200_OK
+        )
+
+        self.curso.refresh_from_db()
+        self.assertFalse(self.curso.publicado)
+
+    def test_impedir_remocao_descricao_curso_publicado(self):
+        curso = self.criar_curso_adicional()
+        descricao_original = curso.descricao
+
+        resposta = self.client.patch(
+            f"{self.url}{curso.id}/",
+            {"descricao": ""},
+            format="json"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+
+        self.assertIn("descricao", resposta.data)
+
+        curso.refresh_from_db()
+        self.assertEqual(
+            curso.descricao,
+            descricao_original
+        )
+
+    def test_resumo_dos_cursos(self):
+        self.criar_curso_adicional()
+
+        resposta = self.client.get(
+            f"{self.url}resumo/"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_200_OK
+        )
+
+        self.assertEqual(resposta.data["total"], 2)
+        self.assertEqual(resposta.data["publicados"], 1)
+        self.assertEqual(resposta.data["nao_publicados"], 1)
+        self.assertIn("por_nivel", resposta.data)
+
+        self.assertEqual(
+            resposta.data["por_nivel"][Curso.Nivel.INICIANTE.label],
+            1
+        )
+
+        self.assertEqual(
+            resposta.data["por_nivel"][Curso.Nivel.INTERMEDIARIO.label],
+            1
+        )
