@@ -7,3 +7,14 @@ A Plataforma de Cursos Online é um projeto de desenvolvimento de uma API REST q
 ## 2. Objetivo
 
 O objetivo da plataforma é facilitar o gerenciamento de cursos online, possibilitando o cadastro, a consulta e o controle das informações dos cursos, além de contribuir para a organização das matrículas dos alunos.
+
+## 3. Integrantes e Responsabilidades
+
+O projeto foi desenvolvido por uma equipe composta por cinco integrantes, cada um responsável por uma área específica:
+
+## Integrante e Responsabilidade:
+Nathália: Liderança e Integração
+Lohana: Modelagem
+Fernando: Desenvolvimento da API
+Joaquim: Qualidade e Testes
+Tarcio: Documentação do Projeto (README)
