@@ -65,3 +65,42 @@ O nível padrão de um novo curso é Iniciante.
 ## Ordenação
 
 Os cursos são organizados pela data de criação, dos mais recentes para os mais antigos, e pelo título como critério secundário.
+
+## 6. Estrutura de Pastas do Projeto
+
+O projeto está organizado da seguinte forma:
+
+plataforma-cursos-online/
+│
+├── configuração/
+│   ├── __init__.py
+│   ├── asgi.py
+│   ├── settings.py
+│   ├── urls.py
+│   └── wsgi.py
+│
+├── cursos/
+│   ├── migrations/
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py
+│   ├── tests.py
+│   ├── urls.py
+│   └── views.py
+│
+├── .gitignore
+├── README.md
+├── gerenciar.py
+└── requisitos.txt
+
+## Descrição das principais pastas e arquivos
+
+* configuração: contém as configurações principais do projeto Django.
+* cursos: contém os arquivos responsáveis pelo gerenciamento dos cursos.
+* migrations: armazena as migrações do banco de dados.
+* models.py: define o modelo de dados dos cursos.
+* views.py: responsável pelas visualizações e lógica das requisições.
+* urls.py: define as rotas da aplicação.
+* requisitos.txt: lista as dependências do projeto.
+* gerenciar.py: arquivo utilizado para executar comandos administrativos do Django.
