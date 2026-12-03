@@ -136,3 +136,82 @@ python gerenciar.py migrate
 python gerenciar.py runserver
 
 Após iniciar o servidor, o Django disponibilizará a aplicação localmente.
+
+## 8. Documentação da API
+
+A API REST foi desenvolvida utilizando Django REST Framework e permite realizar operações de gerenciamento de cursos.
+
+## 8.1. Endpoints disponíveis
+
+## Método /	Endpoint	/ Descrição
+GET	/cursos/	Lista todos os cursos
+
+POST	/cursos/	Cadastra um novo curso
+
+GET	/cursos/{id}/	Consulta um curso específico
+
+PUT	/cursos/{id}/	Atualiza todos os campos editáveis de um curso
+
+
+PATCH	/cursos/{id}/	Atualiza parcialmente um curso
+
+DELETE	/cursos/{id}/	Exclui um curso
+POST	/cursos/{id}/publicar/	Publica um curso
+
+GET	/cursos/resumo/	Retorna um resumo dos cursos cadastrados
+
+## 8.2. Filtros, pesquisas e ordenação
+
+A API permite filtrar, pesquisar e ordenar os cursos.
+
+## Filtros disponíveis:
+
+* nivel: filtra por iniciante, intermediario ou avancado.
+* publicado: filtra cursos publicados (true) ou não publicados (false).
+
+## Exemplos:
+
+GET /cursos/?nivel=iniciante
+GET /cursos/?publicado=true
+
+## Pesquisa:
+
+É possível pesquisar por título, descrição ou instrutor utilizando o parâmetro search.
+
+GET /cursos/?search=Python
+
+## Ordenação:
+
+É possível ordenar os cursos pelos seguintes campos:
+
+* titulo
+* nivel
+* carga_horaria
+* criado_em
+
+## Exemplo:
+
+GET /cursos/?ordering=titulo
+
+Para ordem decrescente, utilize o sinal de menos antes do campo:
+
+GET /cursos/?ordering=-titulo
+
+## 8.3. Publicação de cursos
+
+Para publicar um curso, deve ser utilizada a rota:
+
+POST /cursos/{id}/publicar/
+
+A publicação exige que o curso possua uma descrição preenchida e carga horária maior que zero.
+
+Caso as condições não sejam atendidas, a API retorna uma mensagem de erro.
+
+## 8.4. Resumo dos cursos
+
+A rota /cursos/resumo/ retorna informações gerais sobre os cursos cadastrados, incluindo:
+
+* Total de cursos.
+* Quantidade de cursos publicados.
+* Quantidade de cursos não publicados.
+* Quantidade de cursos por nível.
