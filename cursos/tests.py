@@ -124,3 +124,94 @@ class CursoAPITestCase(APITestCase):
             resposta.status_code,
             status.HTTP_404_NOT_FOUND
         )
+
+    def test_carga_horaria_zero(self):
+        self.dados["carga_horaria"] = 0
+
+        resposta = self.client.post(
+            self.url, self.dados, format="json"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+        self.assertIn("carga_horaria", resposta.data)
+
+    def test_carga_horaria_negativa(self):
+        self.dados["carga_horaria"] = -10
+
+        resposta = self.client.post(
+            self.url, self.dados, format="json"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+        self.assertIn("carga_horaria", resposta.data)
+
+    def test_preco_negativo(self):
+        self.dados["preco"] = "-50.00"
+
+        resposta = self.client.post(
+            self.url, self.dados, format="json"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+        self.assertIn("preco", resposta.data)
+
+    def test_cadastrar_curso_gratuito(self):
+        self.dados["preco"] = "0.00"
+
+        resposta = self.client.post(
+            self.url, self.dados, format="json"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_201_CREATED
+        )
+        self.assertEqual(resposta.data["preco"], "0.00")
+
+    def test_nivel_invalido(self):
+        self.dados["nivel"] = "especialista"
+
+        resposta = self.client.post(
+            self.url, self.dados, format="json"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+        self.assertIn("nivel", resposta.data)
+
+    def test_titulo_obrigatorio(self):
+        self.dados.pop("titulo")
+
+        resposta = self.client.post(
+            self.url, self.dados, format="json"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+        self.assertIn("titulo", resposta.data)
+
+    def test_instrutor_obrigatorio(self):
+        self.dados.pop("instrutor")
+
+        resposta = self.client.post(
+            self.url, self.dados, format="json"
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+        self.assertIn("instrutor", resposta.data)
