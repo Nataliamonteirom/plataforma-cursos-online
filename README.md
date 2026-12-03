@@ -28,3 +28,40 @@ Para o desenvolvimento da Plataforma de Cursos Online, foram utilizadas as segui
 * REST Framework: ferramenta utilizada para desenvolver a API REST.
 * Git: ferramenta utilizada para controle de versão do código.
 * GitHub: plataforma utilizada para armazenar o repositório e colaborar no desenvolvimento do projeto.
+
+## 5. Modelagem dos Cursos
+
+O projeto utiliza o Django ORM para representar os cursos por meio do modelo Curso.
+
+Cada curso possui os seguintes atributos:
+
+## Campo / Tipo / Descrição
+titulo / CharField / Título do curso (máximo de 150 caracteres)
+
+descricao	/ TextField	/ Descrição do curso
+
+instrutor / CharField	/ Nome do instrutor
+
+carga_horaria	/ PositiveIntegerField /	Carga horária do curso
+
+preco	/ DecimalField / Preço do curso
+
+nivel / CharField	/ Nível de dificuldade
+
+publicado	/ BooleanField /	Indica se o curso está publicado
+
+criado_em	/ DateTimeField / Data e hora de criação
+
+## Níveis dos cursos
+
+O sistema trabalha com três níveis:
+
+* Iniciante
+* Intermediário
+* Avançado
+
+O nível padrão de um novo curso é Iniciante.
+
+## Ordenação
+
+Os cursos são organizados pela data de criação, dos mais recentes para os mais antigos, e pelo título como critério secundário.
