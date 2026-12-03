@@ -104,3 +104,35 @@ plataforma-cursos-online/
 * urls.py: define as rotas da aplicação.
 * requisitos.txt: lista as dependências do projeto.
 * gerenciar.py: arquivo utilizado para executar comandos administrativos do Django.
+
+## 7. Instalação e Execução do Projeto
+
+Pré-requisitos
+
+Para executar o projeto, é necessário ter instalado:
+
+* Python
+* Git
+* Pip (gerenciador de pacotes do Python)
+
+## Passo 1 — Clonar o repositório
+
+git clone https://github.com/Natalianmonteirom/plataforma-cursos-online.git
+
+## Passo 2 — Acessar a pasta do projeto
+
+cd plataforma-cursos-online
+
+## Passo 3 — Instalar as dependências
+
+pip install -r requirements.txt
+
+## Passo 4 — Preparar o banco de dados
+
+python gerenciar.py migrate
+
+## Passo 5 — Executar o servidor
+
+python gerenciar.py runserver
+
+Após iniciar o servidor, o Django disponibilizará a aplicação localmente.
