@@ -215,3 +215,159 @@ class CursoAPITestCase(APITestCase):
             status.HTTP_400_BAD_REQUEST
         )
         self.assertIn("instrutor", resposta.data)
+
+    def criar_curso_adicional(self):
+        return Curso.objects.create(
+            titulo="Desenvolvimento com React",
+            descricao="Curso de desenvolvimento front-end.",
+            instrutor="Carlos Silva",
+            carga_horaria=60,
+            preco="149.90",
+            nivel="intermediario",
+            publicado=True
+        )
+
+    def test_filtrar_por_nivel(self):
+        self.criar_curso_adicional()
+
+        resposta = self.client.get(
+            self.url, {"nivel": "iniciante"}
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_200_OK
+        )
+        self.assertEqual(len(resposta.data), 1)
+        self.assertEqual(
+            resposta.data[0]["nivel"], "iniciante"
+        )
+
+    def test_filtrar_cursos_publicados(self):
+        curso = self.criar_curso_adicional()
+
+        resposta = self.client.get(
+            self.url, {"publicado": "true"}
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_200_OK
+        )
+        self.assertEqual(len(resposta.data), 1)
+        self.assertEqual(resposta.data[0]["id"], curso.id)
+        self.assertTrue(resposta.data[0]["publicado"])
+
+    def test_filtrar_cursos_nao_publicados(self):
+        self.criar_curso_adicional()
+
+        resposta = self.client.get(
+            self.url, {"publicado": "false"}
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_200_OK
+        )
+        self.assertEqual(len(resposta.data), 1)
+        self.assertFalse(resposta.data[0]["publicado"])
+
+    def test_combinar_filtros(self):
+        curso = self.criar_curso_adicional()
+
+        resposta = self.client.get(
+            self.url,
+            {
+                "nivel": "intermediario",
+                "publicado": "true"
+            }
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_200_OK
+        )
+        self.assertEqual(len(resposta.data), 1)
+        self.assertEqual(resposta.data[0]["id"], curso.id)
+
+    def test_buscar_por_titulo(self):
+        curso = self.criar_curso_adicional()
+
+        resposta = self.client.get(
+            self.url, {"search": "React"}
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_200_OK
+        )
+        self.assertEqual(len(resposta.data), 1)
+        self.assertEqual(resposta.data[0]["id"], curso.id)
+
+    def test_buscar_por_instrutor(self):
+        self.criar_curso_adicional()
+
+        resposta = self.client.get(
+            self.url, {"search": "Maria Silva"}
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_200_OK
+        )
+        self.assertEqual(len(resposta.data), 1)
+        self.assertEqual(
+            resposta.data[0]["instrutor"], "Maria Silva"
+        )
+
+    def test_buscar_por_descricao(self):
+        curso = self.criar_curso_adicional()
+
+        resposta = self.client.get(
+            self.url, {"search": "front-end"}
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_200_OK
+        )
+        self.assertEqual(len(resposta.data), 1)
+        self.assertEqual(resposta.data[0]["id"], curso.id)
+
+    def test_ordenacao_crescente(self):
+        self.criar_curso_adicional()
+
+        resposta = self.client.get(
+            self.url, {"ordering": "carga_horaria"}
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_200_OK
+        )
+
+        cargas = [
+            curso["carga_horaria"]
+            for curso in resposta.data
+        ]
+
+        self.assertEqual(cargas, [40, 60])
+
+    def test_ordenacao_decrescente(self):
+        self.criar_curso_adicional()
+
+        resposta = self.client.get(
+            self.url, {"ordering": "-carga_horaria"}
+        )
+
+        self.assertEqual(
+            resposta.status_code,
+            status.HTTP_200_OK
+        )
+
+        cargas = [
+            curso["carga_horaria"]
+            for curso in resposta.data
+        ]
+
+        self.assertEqual(cargas, [60, 40])
