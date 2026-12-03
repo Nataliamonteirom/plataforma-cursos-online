@@ -13,8 +13,18 @@ O objetivo da plataforma é facilitar o gerenciamento de cursos online, possibil
 O projeto foi desenvolvido por uma equipe composta por cinco integrantes, cada um responsável por uma área específica:
 
 ## Integrante e Responsabilidade:
-Nathália: Liderança e Integração
-Lohana: Modelagem
-Fernando: Desenvolvimento da API
-Joaquim: Qualidade e Testes
-Tarcio: Documentação do Projeto (README)
+* Nathália: Liderança e Integração
+* Lohana: Modelagem
+* Fernando: Desenvolvimento da API
+* Joaquim: Qualidade e Testes
+* Tarcio: Documentação do Projeto (README)
+
+## 4. Tecnologias Utilizadas
+
+Para o desenvolvimento da Plataforma de Cursos Online, foram utilizadas as seguintes tecnologias:
+
+* Python: linguagem de programação utilizada no desenvolvimento do sistema.
+* Django: framework utilizado para estruturar a aplicação.
+* REST Framework: ferramenta utilizada para desenvolver a API REST.
+* Git: ferramenta utilizada para controle de versão do código.
+* GitHub: plataforma utilizada para armazenar o repositório e colaborar no desenvolvimento do projeto.
