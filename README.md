@@ -567,6 +567,46 @@ python manage.py test cursos
 
 Os resultados dos testes automatizados devem ser registrados após sua implementação e execução.
 
+### 16.5. Resultados dos testes automatizados
+
+Foram implementados e executados 30 testes automatizados
+utilizando o Django REST Framework.
+
+| Categoria | Testes | Resultado |
+|---|---:|---|
+| CRUD | 7 | Aprovado |
+| Validações | 7 | Aprovado |
+| Filtros | 4 | Aprovado |
+| Busca | 3 | Aprovado |
+| Ordenação | 2 | Aprovado |
+| Publicação | 6 | Aprovado |
+| Resumo dos cursos | 1 | Aprovado |
+| **Total** | **30** | **100% de aprovação** |
+
+Todos os testes foram executados com sucesso,
+sem erros ou falhas.
+
+#### Evidências
+
+- [Relatório dos testes automatizados](evidencias/testes-automatizados.txt)
+
+### 16.6. Coleção de requisições da API
+
+Foi elaborada uma coleção com 26 requisições
+para auxiliar na verificação dos endpoints da API.
+
+- [Coleção do Postman](postman/Plataforma_de_Cursos_Online.postman_collection.json)
+
+Para utilizar a coleção:
+
+1. Execute `python manage.py runserver`.
+2. Importe o arquivo JSON no Postman.
+3. Execute as requisições na ordem apresentada.
+
+A coleção ainda não foi executada no Postman.
+Os 30 testes automatizados foram executados
+com sucesso utilizando o Django REST Framework.
+
 ## 17. Organização do Desenvolvimento
 
 O projeto utiliza Git e GitHub para controle de versão e desenvolvimento colaborativo.
