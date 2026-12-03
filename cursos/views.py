@@ -18,7 +18,6 @@ class CursoViewSet(viewsets.ModelViewSet):
         "nivel",
         "carga_horaria",
         "criado_em",
-        "nivel",
     ]
     ordering = ["-criado_em", "titulo"]
     
