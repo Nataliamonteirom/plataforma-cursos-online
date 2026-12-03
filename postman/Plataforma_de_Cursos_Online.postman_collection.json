@@ -1,0 +1,1021 @@
+{
+  "info": {
+    "_postman_id": "c4312baa-4451-4978-beea-025e7efb1bc2",
+    "name": "Plataforma de Cursos Online - API REST",
+    "description": "Grupo 32. Colecao de verificacao manual ou pelo Collection Runner. Execute as pastas na ordem, somente em ambiente local de desenvolvimento (base_url: http://127.0.0.1:8000). As requisicoes criam dois cursos temporarios e a ultima pasta os exclui usando os IDs retornados pelo cadastro. Se interromper a execucao, confira e remova apenas os registros temporarios criados. As verificacoes assumem a listagem sem paginacao da API atual. Os resultados desta colecao precisam ser confirmados no Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Cadastro e consulta",
+      "item": [
+        {
+          "name": "Listar cursos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Lista de cursos\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Cadastrar curso pago",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"curso_id\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"curso_id\", String(pm.response.json().id));",
+                  "}",
+                  "pm.test(\"Curso criado e inicialmente nao publicado\", function () {",
+                  "    pm.expect(pm.response.json().id).to.be.a(\"number\");",
+                  "    pm.expect(pm.response.json().publicado).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/cursos/",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Teste Postman - Python\",\n    \"descricao\": \"Curso temporario para verificacao da API.\",\n    \"instrutor\": \"Maria Silva\",\n    \"carga_horaria\": 40,\n    \"preco\": \"99.90\",\n    \"nivel\": \"iniciante\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar curso criado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^\\d+$/.test(pm.collectionVariables.get(\"curso_id\") || \"\")) {",
+                  "    throw new Error(\"Execute primeiro o cadastro de teste correspondente.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"ID correto\", function () {",
+                  "    pm.expect(String(pm.response.json().id)).to.equal(pm.collectionVariables.get(\"curso_id\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/{{curso_id}}/",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Cadastrar curso gratuito",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"curso_gratuito_id\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"curso_gratuito_id\", String(pm.response.json().id));",
+                  "}",
+                  "pm.test(\"Curso criado e inicialmente nao publicado\", function () {",
+                  "    pm.expect(pm.response.json().id).to.be.a(\"number\");",
+                  "    pm.expect(pm.response.json().publicado).to.equal(false);",
+                  "});",
+                  "pm.test(\"Preco gratuito\", function () {",
+                  "    pm.expect(pm.response.json().preco).to.equal(\"0.00\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/cursos/",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Teste Postman - Gratuito\",\n    \"descricao\": \"\",\n    \"instrutor\": \"Maria Silva\",\n    \"carga_horaria\": 40,\n    \"preco\": \"0.00\",\n    \"nivel\": \"intermediario\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Validacoes",
+      "item": [
+        {
+          "name": "Rejeitar carga horaria zero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Campo invalido identificado\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"carga_horaria\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/cursos/",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Teste Postman - Python\",\n    \"descricao\": \"Curso temporario para verificacao da API.\",\n    \"instrutor\": \"Maria Silva\",\n    \"carga_horaria\": 0,\n    \"preco\": \"99.90\",\n    \"nivel\": \"iniciante\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rejeitar carga horaria negativa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Campo invalido identificado\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"carga_horaria\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/cursos/",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Teste Postman - Python\",\n    \"descricao\": \"Curso temporario para verificacao da API.\",\n    \"instrutor\": \"Maria Silva\",\n    \"carga_horaria\": -10,\n    \"preco\": \"99.90\",\n    \"nivel\": \"iniciante\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rejeitar preco negativo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Campo invalido identificado\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"preco\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/cursos/",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Teste Postman - Python\",\n    \"descricao\": \"Curso temporario para verificacao da API.\",\n    \"instrutor\": \"Maria Silva\",\n    \"carga_horaria\": 40,\n    \"preco\": \"-50.00\",\n    \"nivel\": \"iniciante\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rejeitar nivel invalido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Campo invalido identificado\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"nivel\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/cursos/",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Teste Postman - Python\",\n    \"descricao\": \"Curso temporario para verificacao da API.\",\n    \"instrutor\": \"Maria Silva\",\n    \"carga_horaria\": 40,\n    \"preco\": \"99.90\",\n    \"nivel\": \"especialista\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rejeitar titulo ausente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Campo invalido identificado\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"titulo\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/cursos/",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"descricao\": \"Curso temporario para verificacao da API.\",\n    \"instrutor\": \"Maria Silva\",\n    \"carga_horaria\": 40,\n    \"preco\": \"99.90\",\n    \"nivel\": \"iniciante\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - Filtros, busca e ordenacao",
+      "item": [
+        {
+          "name": "Filtrar por nivel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Nivel correto\", function () {",
+                  "    pm.expect(pm.response.json().every(c => c.nivel === \"iniciante\")).to.be.true;",
+                  "    pm.expect(pm.response.json().some(c => String(c.id) === pm.collectionVariables.get(\"curso_id\"))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/?nivel=iniciante",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Filtrar nao publicados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Somente nao publicados\", function () {",
+                  "    pm.expect(pm.response.json().every(c => c.publicado === false)).to.be.true;",
+                  "    pm.expect(pm.response.json().some(c => String(c.id) === pm.collectionVariables.get(\"curso_id\"))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/?publicado=false",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Combinar filtros",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Filtros combinados\", function () {",
+                  "    pm.expect(pm.response.json().every(c => c.nivel === \"iniciante\" && c.publicado === false)).to.be.true;",
+                  "    pm.expect(pm.response.json().some(c => String(c.id) === pm.collectionVariables.get(\"curso_id\"))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/?nivel=iniciante&publicado=false",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar por titulo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Curso encontrado\", function () {",
+                  "    pm.expect(pm.response.json().some(c => String(c.id) === pm.collectionVariables.get(\"curso_id\"))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/?search=Teste%20Postman%20-%20Python",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Ordenar carga horaria crescente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Ordem crescente\", function () {",
+                  "    const a = pm.response.json().map(c => c.carga_horaria);",
+                  "    pm.expect(a).to.eql([...a].sort((x,y) => x-y));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/?ordering=carga_horaria",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Ordenar carga horaria decrescente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Ordem decrescente\", function () {",
+                  "    const a = pm.response.json().map(c => c.carga_horaria);",
+                  "    pm.expect(a).to.eql([...a].sort((x,y) => y-x));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/?ordering=-carga_horaria",
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 - Atualizacao e publicacao",
+      "item": [
+        {
+          "name": "Atualizar completamente (PUT)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^\\d+$/.test(pm.collectionVariables.get(\"curso_id\") || \"\")) {",
+                  "    throw new Error(\"Execute primeiro o cadastro de teste correspondente.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Carga atualizada\", function () {",
+                  "    pm.expect(pm.response.json().carga_horaria).to.equal(60);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/cursos/{{curso_id}}/",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"titulo\": \"Teste Postman - Python\",\n    \"descricao\": \"Curso temporario para verificacao da API.\",\n    \"instrutor\": \"Maria Silva\",\n    \"carga_horaria\": 60,\n    \"preco\": \"149.90\",\n    \"nivel\": \"iniciante\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar parcialmente (PATCH)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^\\d+$/.test(pm.collectionVariables.get(\"curso_id\") || \"\")) {",
+                  "    throw new Error(\"Execute primeiro o cadastro de teste correspondente.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Preco atualizado\", function () {",
+                  "    pm.expect(pm.response.json().preco).to.equal(\"79.90\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/cursos/{{curso_id}}/",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"preco\": \"79.90\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Impedir publicacao direta",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^\\d+$/.test(pm.collectionVariables.get(\"curso_id\") || \"\")) {",
+                  "    throw new Error(\"Execute primeiro o cadastro de teste correspondente.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Publicacao direta ignorada\", function () {",
+                  "    pm.expect(pm.response.json().publicado).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/cursos/{{curso_id}}/",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"publicado\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Publicar curso valido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^\\d+$/.test(pm.collectionVariables.get(\"curso_id\") || \"\")) {",
+                  "    throw new Error(\"Execute primeiro o cadastro de teste correspondente.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/{{curso_id}}/publicar/",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Filtrar publicados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Somente publicados\", function () {",
+                  "    pm.expect(pm.response.json().every(c => c.publicado === true)).to.be.true;",
+                  "    pm.expect(pm.response.json().some(c => String(c.id) === pm.collectionVariables.get(\"curso_id\"))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/?publicado=true",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Rejeitar publicacao sem descricao",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^\\d+$/.test(pm.collectionVariables.get(\"curso_gratuito_id\") || \"\")) {",
+                  "    throw new Error(\"Execute primeiro o cadastro de teste correspondente.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/{{curso_gratuito_id}}/publicar/",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Rejeitar remocao de descricao publicada",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^\\d+$/.test(pm.collectionVariables.get(\"curso_id\") || \"\")) {",
+                  "    throw new Error(\"Execute primeiro o cadastro de teste correspondente.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Campo invalido identificado\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"descricao\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/cursos/{{curso_id}}/",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"descricao\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar resumo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Estrutura e contagens do resumo\", function () {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r).to.have.all.keys(\"total\", \"publicados\", \"nao_publicados\", \"por_nivel\");",
+                  "    pm.expect(r.total).to.equal(r.publicados + r.nao_publicados);",
+                  "    pm.expect(r.por_nivel).to.be.an(\"object\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/resumo/",
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - Limpeza dos registros de teste",
+      "item": [
+        {
+          "name": "Excluir curso pago de teste",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^\\d+$/.test(pm.collectionVariables.get(\"curso_id\") || \"\")) {",
+                  "    throw new Error(\"Execute primeiro o cadastro de teste correspondente.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/{{curso_id}}/",
+            "description": "Exclui apenas o curso pago criado nesta execucao."
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar curso excluido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^\\d+$/.test(pm.collectionVariables.get(\"curso_id\") || \"\")) {",
+                  "    throw new Error(\"Execute primeiro o cadastro de teste correspondente.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "if (pm.response.code === 404) {",
+                  "    pm.collectionVariables.set(\"curso_id\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/{{curso_id}}/",
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "Excluir curso gratuito de teste",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!/^\\d+$/.test(pm.collectionVariables.get(\"curso_gratuito_id\") || \"\")) {",
+                  "    throw new Error(\"Execute primeiro o cadastro de teste correspondente.\");",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "if (pm.response.code === 204) {",
+                  "    pm.collectionVariables.set(\"curso_gratuito_id\", \"\");",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/cursos/{{curso_gratuito_id}}/",
+            "description": "Exclui somente o curso criado nesta colecao."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "curso_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "curso_gratuito_id",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
