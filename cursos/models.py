@@ -1,4 +1,5 @@
 from django.db import models
+from django.core.validators import MinValueValidator
 
 
 class Curso(models.Model):
@@ -10,8 +11,15 @@ class Curso(models.Model):
     titulo = models.CharField(max_length=150)
     descricao = models.TextField(blank=True)
     instrutor = models.CharField(max_length=120)
-    carga_horaria = models.PositiveIntegerField()
-    preco = models.DecimalField(max_digits=8, decimal_places=2)
+    carga_horaria = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)]
+    )
+
+    preco = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(0)]
+    )
     nivel = models.CharField(
         max_length=20,
         choices=Nivel.choices,
