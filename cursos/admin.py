@@ -21,20 +21,27 @@ class CursoAdmin(admin.ModelAdmin):
 
 @admin.register(Aluno)
 class AlunoAdmin(admin.ModelAdmin):
-    list_display = ("nome", "email", "cpf", "ativo", "criado_em")
-    list_filter = ("ativo", "criado_em")
+    list_display = ("nome", "email", "cpf", "data_cadastro")
+    list_filter = ("data_cadastro",)
     search_fields = ("nome", "email", "cpf")
 
 
 @admin.register(Aula)
 class AulaAdmin(admin.ModelAdmin):
-    list_display = ("titulo", "curso", "ordem", "duracao_minutos", "publicada")
-    list_filter = ("curso", "publicada")
+    list_display = ("titulo", "curso", "ordem", "duracao_min", "video_url")
+    list_filter = ("curso",)
     search_fields = ("titulo", "descricao", "curso__titulo")
 
 
 @admin.register(Matricula)
 class MatriculaAdmin(admin.ModelAdmin):
-    list_display = ("aluno", "curso", "valor_pago", "ativa", "data_matricula")
-    list_filter = ("ativa", "curso", "data_matricula")
+    list_display = (
+        "aluno",
+        "curso",
+        "status",
+        "progresso_percentual",
+        "nota_final",
+        "data_matricula",
+    )
+    list_filter = ("status", "curso", "data_matricula")
     search_fields = ("aluno__nome", "aluno__email", "curso__titulo")

@@ -38,48 +38,69 @@ class Curso(models.Model):
 class Aluno(models.Model):
     nome = models.CharField(max_length=120)
     email = models.EmailField(unique=True)
-    cpf = models.CharField(max_length=14, unique=True)
-    data_nascimento = models.DateField(null=True, blank=True)
-    ativo = models.BooleanField(default=True)
-    criado_em = models.DateTimeField(auto_now_add=True)
+    cpf = models.CharField(max_length=11, unique=True)
+    data_cadastro = models.DateField(auto_now_add=True)
+    cursos = models.ManyToManyField(
+        Curso,
+        through="Matricula",
+        related_name="alunos",
+    )
 
     class Meta:
         ordering = ["nome"]
 
-    def _str_(self):
-        return f"{self.nome} ({self.email})"
+    def __str__(self):
+        return f"{self.nome} ({self.cpf})"
 
 
 class Aula(models.Model):
+    titulo = models.CharField(max_length=150)
+    descricao = models.TextField()
+    duracao_min = models.PositiveIntegerField()
+    ordem = models.PositiveIntegerField()
+    video_url = models.URLField()
     curso = models.ForeignKey(
         Curso,
         on_delete=models.CASCADE,
         related_name="aulas",
     )
-    titulo = models.CharField(max_length=150)
-    descricao = models.TextField(blank=True)
-    ordem = models.PositiveIntegerField(validators=[MinValueValidator(1)])
-    duracao_minutos = models.PositiveIntegerField(validators=[MinValueValidator(1)])
-    publicada = models.BooleanField(default=True)
-    criada_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["curso", "ordem"]
         constraints = [
             models.UniqueConstraint(
                 fields=["curso", "ordem"],
-                name="unique_ordem_por_curso",
+                name="unique_aula_curso_ordem",
             )
         ]
 
-    def _str_(self):
-        return f"{self.curso.titulo} - Aula {self.ordem}: {self.titulo}"
+    def __str__(self):
+        return f"{self.curso.titulo} - {self.ordem}. {self.titulo}"
 
 
 class Matricula(models.Model):
+    STATUS_CHOICES = [
+        ("ativa", "Ativa"),
+        ("concluida", "Concluída"),
+        ("cancelada", "Cancelada"),
+    ]
+
+    data_matricula = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="ativa",
+    )
+    progresso_percentual = models.PositiveIntegerField(default=0)
+    nota_final = models.DecimalField(
+        max_digits=4,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
     aluno = models.ForeignKey(
         Aluno,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="matriculas",
     )
     curso = models.ForeignKey(
@@ -87,13 +108,6 @@ class Matricula(models.Model):
         on_delete=models.PROTECT,
         related_name="matriculas",
     )
-    valor_pago = models.DecimalField(
-        max_digits=8,
-        decimal_places=2,
-        validators=[MinValueValidator(0)],
-    )
-    ativa = models.BooleanField(default=True)
-    data_matricula = models.DateField(auto_now_add=True)
 
     class Meta:
         ordering = ["-data_matricula", "aluno"]
@@ -104,5 +118,5 @@ class Matricula(models.Model):
             )
         ]
 
-    def _str_(self):
-        return f"{self.aluno.nome} -> {self.curso.titulo}"
+    def __str__(self):
+        return f"{self.aluno.nome} -> {self.curso.titulo} ({self.status})"
