@@ -67,7 +67,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='aula',
             name='video_url',
-            field=models.URLField(default='[https://example.com](https://example.com)'),
+            field=models.URLField(default='https://example.com'),
             preserve_default=False,
         ),
         migrations.AddField(
