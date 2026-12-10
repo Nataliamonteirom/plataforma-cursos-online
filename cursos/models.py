@@ -1,6 +1,5 @@
 from django.db import models
 from django.core.validators import MinValueValidator
-from django.db import models
 
 
 class Curso(models.Model):
@@ -31,7 +30,7 @@ class Curso(models.Model):
     class Meta:
         ordering = ["-criado_em", "titulo"]
 
-    def _str_(self):
+    def __str__(self):
         return self.titulo
 
 
