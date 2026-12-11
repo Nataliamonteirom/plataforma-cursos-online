@@ -1,0 +1,44 @@
+erDiagram
+    Curso ||--o{ Aula : "possui - CASCADE"
+    Curso ||--o{ Matricula : "recebe - PROTECT"
+    Aluno ||--o{ Matricula : "realiza - PROTECT"
+
+    Curso {
+        bigint id PK
+        varchar titulo
+        text descricao
+        varchar instrutor
+        varchar nivel
+        int carga_horaria
+        decimal preco
+        boolean publicado
+        datetime criado_em
+    }
+
+    Aluno {
+        bigint id PK
+        varchar nome
+        varchar email UK
+        varchar cpf UK
+        date data_cadastro
+    }
+
+    Aula {
+        bigint id PK
+        bigint curso_id FK
+        varchar titulo
+        text descricao
+        int duracao_min
+        int ordem "UNIQUE composto: curso_id e ordem"
+        varchar video_url
+    }
+
+    Matricula {
+        bigint id PK
+        bigint aluno_id FK
+        bigint curso_id FK "UNIQUE composto: aluno_id e curso_id"
+        datetime data_matricula
+        varchar status
+        int progresso_percentual
+        decimal nota_final
+    }
