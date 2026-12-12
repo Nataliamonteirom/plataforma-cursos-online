@@ -339,3 +339,161 @@ class AlunoAPITestCase(APITestCase):
         resposta = self.client.get(self.url, {"search": "Ana"})
         self.assertEqual(resposta.status_code, status.HTTP_200_OK)
         self.assertEqual([a["nome"] for a in resposta.data], ["Ana Souza"])
+
+
+class IntegridadeAPITestCase(APITestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.curso = Curso.objects.create(
+            titulo="Django Teste", descricao="Curso de teste",
+            instrutor="Instrutor", carga_horaria=40, preco="99.90",
+            publicado=True,
+        )
+        cls.aluno = Aluno.objects.create(
+            nome="Ana Souza", email="ana@example.com", cpf="12345678901",
+        )
+
+    def dados_aula(self, **alteracoes):
+        dados = {
+            "titulo": "Aula 1", "descricao": "Primeira aula", "duracao_min": 20,
+            "ordem": 1, "video_url": "https://example.com/aula1",
+            "curso": self.curso.pk,
+        }
+        dados.update(alteracoes)
+        return dados
+
+    def dados_matricula(self, **alteracoes):
+        dados = {"aluno": self.aluno.pk, "curso": self.curso.pk}
+        dados.update(alteracoes)
+        return dados
+
+    # ---------- Campos obrigatorios ----------
+
+    def test_campos_obrigatorios_aula(self):
+        for campo in ("titulo", "descricao", "duracao_min", "ordem", "video_url", "curso"):
+            with self.subTest(campo=campo):
+                dados = self.dados_aula()
+                dados.pop(campo)
+                resposta = self.client.post("/api/aulas/", dados, format="json")
+                self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn(campo, resposta.data)
+        self.assertEqual(Aula.objects.count(), 0)
+
+    def test_campos_obrigatorios_matricula(self):
+        for campo in ("aluno", "curso"):
+            with self.subTest(campo=campo):
+                dados = self.dados_matricula()
+                dados.pop(campo)
+                resposta = self.client.post("/api/matriculas/", dados, format="json")
+                self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Matricula.objects.count(), 0)
+
+    def test_url_do_video_invalida(self):
+        resposta = self.client.post(
+            "/api/aulas/", self.dados_aula(video_url="nao-e-url"), format="json"
+        )
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("video_url", resposta.data)
+
+    def test_mesma_ordem_em_cursos_diferentes_e_permitida(self):
+        outro = Curso.objects.create(
+            titulo="Outro", descricao="x", instrutor="y", carga_horaria=10, preco="0",
+        )
+        Aula.objects.create(**{**self.dados_aula(), "curso": self.curso})
+        resposta = self.client.post(
+            "/api/aulas/", self.dados_aula(curso=outro.pk), format="json"
+        )
+        self.assertEqual(resposta.status_code, status.HTTP_201_CREATED, resposta.data)
+
+    # ---------- Limites de progresso e nota ----------
+
+    def test_limites_validos_de_progresso_e_nota(self):
+        casos = [
+            {"progresso_percentual": 0, "nota_final": "0.00"},
+            {"progresso_percentual": 100, "nota_final": "10.00"},
+        ]
+        for i, alteracoes in enumerate(casos):
+            with self.subTest(alteracoes=alteracoes):
+                aluno = Aluno.objects.create(
+                    nome=f"Aluno {i}", email=f"a{i}@example.com", cpf=f"0000000000{i}",
+                )
+                resposta = self.client.post(
+                    "/api/matriculas/",
+                    self.dados_matricula(aluno=aluno.pk, **alteracoes),
+                    format="json",
+                )
+                self.assertEqual(resposta.status_code, status.HTTP_201_CREATED, resposta.data)
+
+    def test_matricula_comeca_ativa_com_progresso_zero(self):
+        resposta = self.client.post("/api/matriculas/", self.dados_matricula(), format="json")
+        self.assertEqual(resposta.status_code, status.HTTP_201_CREATED, resposta.data)
+        self.assertEqual(resposta.data["status"], "ativa")
+        self.assertEqual(resposta.data["progresso_percentual"], 0)
+        self.assertIsNone(resposta.data["nota_final"])
+
+    # ---------- Publicacao de cursos ----------
+
+    def test_curso_publicado_passa_a_aceitar_matricula(self):
+        rascunho = Curso.objects.create(
+            titulo="Rascunho", descricao="Curso em preparo", instrutor="y",
+            carga_horaria=10, preco="0",
+        )
+        resposta = self.client.post(
+            "/api/matriculas/", self.dados_matricula(curso=rascunho.pk), format="json"
+        )
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+
+        resposta = self.client.post(f"/api/cursos/{rascunho.pk}/publicar/")
+        self.assertEqual(resposta.status_code, status.HTTP_200_OK, resposta.data)
+        self.assertTrue(resposta.data["publicado"])
+
+        resposta = self.client.post(
+            "/api/matriculas/", self.dados_matricula(curso=rascunho.pk), format="json"
+        )
+        self.assertEqual(resposta.status_code, status.HTTP_201_CREATED, resposta.data)
+
+    def test_curso_mostra_aulas_alunos_e_matriculas(self):
+        aula = Aula.objects.create(**{**self.dados_aula(), "curso": self.curso})
+        matricula = Matricula.objects.create(aluno=self.aluno, curso=self.curso)
+        resposta = self.client.get(f"/api/cursos/{self.curso.pk}/")
+        self.assertEqual(resposta.status_code, status.HTTP_200_OK)
+        self.assertEqual([a["id"] for a in resposta.data["aulas"]], [aula.pk])
+        self.assertEqual(resposta.data["alunos"], [self.aluno.pk])
+        self.assertEqual(resposta.data["matriculas"], [matricula.pk])
+
+    # ---------- Integridade (PROTECT / CASCADE) ----------
+
+    def test_aluno_pode_ser_excluido_depois_de_remover_matricula(self):
+        matricula = Matricula.objects.create(aluno=self.aluno, curso=self.curso)
+        resposta = self.client.delete(f"/api/alunos/{self.aluno.pk}/")
+        self.assertEqual(resposta.status_code, status.HTTP_409_CONFLICT)
+
+        resposta = self.client.delete(f"/api/matriculas/{matricula.pk}/")
+        self.assertEqual(resposta.status_code, status.HTTP_204_NO_CONTENT)
+
+        resposta = self.client.delete(f"/api/alunos/{self.aluno.pk}/")
+        self.assertEqual(resposta.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Aluno.objects.filter(pk=self.aluno.pk).exists())
+
+    def test_curso_com_aulas_e_matricula_nao_perde_aulas(self):
+        aula = Aula.objects.create(**{**self.dados_aula(), "curso": self.curso})
+        Matricula.objects.create(aluno=self.aluno, curso=self.curso)
+        resposta = self.client.delete(f"/api/cursos/{self.curso.pk}/")
+        self.assertEqual(resposta.status_code, status.HTTP_409_CONFLICT)
+        self.assertIn("error", resposta.data)
+        self.assertTrue(Aula.objects.filter(pk=aula.pk).exists())
+
+    # ---------- Status HTTP 405 ----------
+
+    def test_metodos_nao_permitidos(self):
+        casos = [
+            ("put", "/api/alunos/"),
+            ("delete", "/api/aulas/"),
+            ("patch", "/api/matriculas/"),
+            ("get", f"/api/cursos/{self.curso.pk}/publicar/"),
+        ]
+        for metodo, url in casos:
+            with self.subTest(metodo=metodo, url=url):
+                resposta = getattr(self.client, metodo)(url, {}, format="json")
+                self.assertEqual(resposta.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
