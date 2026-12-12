@@ -218,3 +218,124 @@ class SegundaEntregaAPITestCase(APITestCase):
                     resposta = self.client.get(f"/api/{recurso}/?{campo}={valor}")
                     self.assertEqual(resposta.status_code, 400, resposta.data)
                     self.assertIn(campo, resposta.data)
+
+
+class AlunoAPITestCase(APITestCase):
+    url = "/api/alunos/"
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.aluno = Aluno.objects.create(
+            nome="Ana Souza", email="ana@example.com", cpf="12345678901",
+        )
+
+    def dados_aluno(self, **alteracoes):
+        dados = {
+            "nome": "Bruno Lima",
+            "email": "bruno@example.com",
+            "cpf": "98765432100",
+        }
+        dados.update(alteracoes)
+        return dados
+
+    # ---------- CRUD ----------
+
+    def test_listar_alunos(self):
+        resposta = self.client.get(self.url)
+        self.assertEqual(resposta.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(resposta.data), 1)
+
+    def test_cadastrar_aluno(self):
+        resposta = self.client.post(self.url, self.dados_aluno(), format="json")
+        self.assertEqual(resposta.status_code, status.HTTP_201_CREATED, resposta.data)
+        self.assertEqual(resposta.data["nome"], "Bruno Lima")
+        self.assertIn("data_cadastro", resposta.data)
+        self.assertEqual(resposta.data["cursos"], [])
+        self.assertEqual(Aluno.objects.count(), 2)
+
+    def test_consultar_aluno(self):
+        resposta = self.client.get(f"{self.url}{self.aluno.pk}/")
+        self.assertEqual(resposta.status_code, status.HTTP_200_OK)
+        self.assertEqual(resposta.data["email"], "ana@example.com")
+
+    def test_atualizar_aluno_put(self):
+        dados = self.dados_aluno(nome="Ana Souza Lima", email="ana.lima@example.com",
+                                 cpf="12345678901")
+        resposta = self.client.put(f"{self.url}{self.aluno.pk}/", dados, format="json")
+        self.assertEqual(resposta.status_code, status.HTTP_200_OK, resposta.data)
+        self.aluno.refresh_from_db()
+        self.assertEqual(self.aluno.nome, "Ana Souza Lima")
+
+    def test_atualizar_aluno_patch(self):
+        resposta = self.client.patch(
+            f"{self.url}{self.aluno.pk}/", {"nome": "Ana S."}, format="json"
+        )
+        self.assertEqual(resposta.status_code, status.HTTP_200_OK, resposta.data)
+        self.assertEqual(resposta.data["nome"], "Ana S.")
+
+    def test_excluir_aluno_sem_matricula(self):
+        resposta = self.client.delete(f"{self.url}{self.aluno.pk}/")
+        self.assertEqual(resposta.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Aluno.objects.filter(pk=self.aluno.pk).exists())
+
+    def test_aluno_inexistente_devolve_404(self):
+        for metodo in ("get", "put", "patch", "delete"):
+            with self.subTest(metodo=metodo):
+                resposta = getattr(self.client, metodo)(f"{self.url}999999/", {}, format="json")
+                self.assertEqual(resposta.status_code, status.HTTP_404_NOT_FOUND)
+
+    # ---------- Validacoes ----------
+
+    def test_campos_obrigatorios(self):
+        for campo in ("nome", "email", "cpf"):
+            with self.subTest(campo=campo):
+                dados = self.dados_aluno()
+                dados.pop(campo)
+                resposta = self.client.post(self.url, dados, format="json")
+                self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn(campo, resposta.data)
+        self.assertEqual(Aluno.objects.count(), 1)
+
+    def test_email_duplicado(self):
+        resposta = self.client.post(
+            self.url, self.dados_aluno(email="ana@example.com"), format="json"
+        )
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("email", resposta.data)
+
+    def test_cpf_duplicado(self):
+        resposta = self.client.post(
+            self.url, self.dados_aluno(cpf="12345678901"), format="json"
+        )
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("cpf", resposta.data)
+
+    def test_email_invalido(self):
+        resposta = self.client.post(
+            self.url, self.dados_aluno(email="email-sem-arroba"), format="json"
+        )
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("email", resposta.data)
+
+    def test_cpf_invalido(self):
+        for cpf in ("123", "123456789012", "123.456.789", "abcdefghijk"):
+            with self.subTest(cpf=cpf):
+                resposta = self.client.post(
+                    self.url, self.dados_aluno(cpf=cpf), format="json"
+                )
+                self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn("cpf", resposta.data)
+        self.assertEqual(Aluno.objects.count(), 1)
+
+    def test_cursos_e_somente_leitura(self):
+        resposta = self.client.post(
+            self.url, self.dados_aluno(cursos=[1]), format="json"
+        )
+        self.assertEqual(resposta.status_code, status.HTTP_201_CREATED, resposta.data)
+        self.assertEqual(resposta.data["cursos"], [])
+
+    def test_buscar_aluno_por_nome(self):
+        Aluno.objects.create(nome="Carlos", email="c@example.com", cpf="11122233344")
+        resposta = self.client.get(self.url, {"search": "Ana"})
+        self.assertEqual(resposta.status_code, status.HTTP_200_OK)
+        self.assertEqual([a["nome"] for a in resposta.data], ["Ana Souza"])
