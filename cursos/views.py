@@ -1,4 +1,4 @@
-from django.db.models import Count, Q
+from django.db.models import Count
 from rest_framework import status, viewsets, filters
 from django.db.models.deletion import ProtectedError
 from rest_framework.decorators import action, api_view
@@ -61,8 +61,8 @@ class ModeloProtegidoViewSet(viewsets.ModelViewSet):
 
 class CursoViewSet(ModeloProtegidoViewSet):
     mensagem_exclusao_protegida = (
-        "Não é possível excluir este curso, pois existem aulas "
-        "ou matrículas vinculadas a ele."
+        "Não é possível excluir este curso, pois existem "
+        "matrículas vinculadas a ele."
     )
 
     queryset = Curso.objects.prefetch_related("aulas", "alunos", "matriculas")
@@ -105,11 +105,11 @@ class CursoViewSet(ModeloProtegidoViewSet):
                     {"publicado": "Valor inválido. Use 'true' ou 'false'."}
                 )
         
-        aluno_id = obter_id_filtro(self.request, "aluno_id")
+        aluno_id = obter_id_filtro(self.request, "aluno")
         if aluno_id is not None:
             queryset = queryset.filter(alunos__id=aluno_id)
         
-        aula_id = obter_id_filtro(self.request, "aula_id")
+        aula_id = obter_id_filtro(self.request, "aula")
         if aula_id is not None:
             queryset = queryset.filter(aulas__id=aula_id)
         
@@ -155,7 +155,7 @@ class AlunoViewSet(ModeloProtegidoViewSet):
         
         curso_id = obter_id_filtro(self.request, "curso")
         if curso_id is not None:
-            queryset = queryset.filter(curso__id=curso_id)
+            queryset = queryset.filter(cursos__id=curso_id)
         
         return queryset.distinct()
         
@@ -221,19 +221,20 @@ class MatriculaViewSet(viewsets.ModelViewSet):
                     )
                 })
         
-        queryset = queryset.filter(status=status_matricula)
+            queryset = queryset.filter(status=status_matricula)
         return queryset
+
 
 
 @api_view(["GET"])
 def cursos_resumo(request):
     cursos = Curso.objects.all()
-    
+
     resumo = {
-        "total_cursos": cursos.count(),
-        "cursos_publicados": cursos.filter(publicado=True).count(),
-        "cursos_nao_publicados": cursos.filter(publicado=False).count(),
-        "cursos_por_nivel": {
+        "total": cursos.count(),
+        "publicados": cursos.filter(publicado=True).count(),
+        "nao_publicados": cursos.filter(publicado=False).count(),
+        "por_nivel": {
             nivel.label: cursos.filter(nivel=nivel.value).count()
             for nivel in Curso.Nivel
         },
@@ -244,11 +245,15 @@ def cursos_resumo(request):
         "matriculas_concluidas": Matricula.objects.filter(status="concluida").count(),
         "matriculas_canceladas": Matricula.objects.filter(status="cancelada").count(),
         "matriculas_por_curso": list(
-            cursos.annotate(total_matriculas=Count("matriculas")
+            cursos.annotate(
+                total_matriculas=Count("matriculas")
             ).values(
-                "titulo", "titulo", "total_matriculas")
+                "id", "titulo", "total_matriculas"
+            ).order_by("id")
         ),
     }
+
     return Response(resumo, status=status.HTTP_200_OK)
+
 
 

@@ -165,9 +165,10 @@ class MatriculaSerializer(serializers.ModelSerializer):
         return value
 
     def validate_curso(self, value):
-        if self.instance is None and not value.publicado:
-            raise serializers.ValidationError(
-                "Não é possível realizar uma matrícula em um curso não publicado."
+        if self.instance is None or self.instance.curso_id != value.id:
+            if not value.publicado:
+                raise serializers.ValidationError(
+                    "Não é possível realizar uma matrícula em um curso não publicado."
             )
 
         return value
